@@ -61,6 +61,17 @@ struct gbcc_window {
 		GLuint base_shader;
 		int cur_shader;
 		struct shader shaders[4];
+		/* Size the framebuffer textures are currently allocated at */
+		unsigned int fbo_width;
+		unsigned int fbo_height;
+		/* Uniform locations, looked up once at initialisation */
+		GLint shader_tex_loc[4];
+		GLint shader_lut_loc[4];
+		GLint base_tex_loc;
+		GLint base_last_tex_loc;
+		GLint base_odd_frame_loc;
+		GLint base_interlacing_loc;
+		GLint base_frameblending_loc;
 	} gl;
 	struct fps_counter fps;
 	struct {

@@ -173,12 +173,25 @@ void gbcc_audio_platform_queue_buffer(struct gbcc *gbc)
 	struct gbcc_audio *audio = &gbc->audio;
 	struct gbcc_audio_platform *sl = &audio->platform;
 
-	sl->write_buffer = (sl->write_buffer + 1) % 4;
-	while (sl->read_buffer == sl->write_buffer) {
+	/*
+	 * read_buffer is advanced by the audio callback on another thread, so
+	 * the indices are accessed atomically. Without this the compiler may
+	 * assume read_buffer can't change inside the loop below.
+	 */
+	uint16_t write = (uint16_t)((__atomic_load_n(&sl->write_buffer, __ATOMIC_RELAXED) + 1) % 4);
+	__atomic_store_n(&sl->write_buffer, write, __ATOMIC_RELEASE);
+	while (__atomic_load_n(&sl->read_buffer, __ATOMIC_ACQUIRE) == write) {
+		if (gbc->quit) {
+			/*
+			 * If audio playback has stalled, don't keep the
+			 * emulation thread (and anyone joining it) waiting.
+			 */
+			return;
+		}
 		const struct timespec time = {.tv_sec = 0, .tv_nsec = 100000};
 		nanosleep(&time, NULL);
 	}
-	memcpy(sl->mix_buffers[sl->write_buffer], audio->mix_buffer, audio->buffer_bytes);
+	memcpy(sl->mix_buffers[write], audio->mix_buffer, audio->buffer_bytes);
 }
 
 void gbcc_audio_play_wav(const char *filename)
@@ -189,10 +202,12 @@ void gbcc_audio_play_wav(const char *filename)
 void buffer_callback(SLAndroidSimpleBufferQueueItf bq, void *_audio) {
 	struct gbcc_audio *audio = (struct gbcc_audio *)_audio;
 	struct gbcc_audio_platform *sl = &audio->platform;
-	memcpy(sl->playback_buffers[sl->read_buffer], sl->mix_buffers[sl->read_buffer], audio->buffer_bytes);
-	memset(sl->mix_buffers[sl->read_buffer], 0, audio->buffer_bytes);
-	sl->read_buffer = (sl->read_buffer + 1) % 4;
-	SLresult result = (*sl->buffer_queue)->Enqueue(sl->buffer_queue, sl->playback_buffers[sl->read_buffer], audio->buffer_bytes);
+	uint16_t read = __atomic_load_n(&sl->read_buffer, __ATOMIC_RELAXED);
+	memcpy(sl->playback_buffers[read], sl->mix_buffers[read], audio->buffer_bytes);
+	memset(sl->mix_buffers[read], 0, audio->buffer_bytes);
+	read = (uint16_t)((read + 1) % 4);
+	__atomic_store_n(&sl->read_buffer, read, __ATOMIC_RELEASE);
+	SLresult result = (*sl->buffer_queue)->Enqueue(sl->buffer_queue, sl->playback_buffers[read], audio->buffer_bytes);
 	if (result != SL_RESULT_SUCCESS) {
 		gbcc_log_error("OpenSLES failed to enqueue buffer.\n");
 	}

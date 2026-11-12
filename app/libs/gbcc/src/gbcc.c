@@ -35,7 +35,15 @@ void *gbcc_emulation_loop(void *_gbc)
 			}
 		}
 		if (gbc->autosave && gbc->core.cart.mbc.sram_changed) {
-			if (time(NULL) > gbc->core.cart.mbc.last_save_time) {
+			/*
+			 * Save once the game has stopped writing for at least
+			 * a second. A last_save_time of 0 means there has been
+			 * a write since we last looked.
+			 */
+			time_t now = time(NULL);
+			if (gbc->core.cart.mbc.last_save_time == 0) {
+				gbc->core.cart.mbc.last_save_time = now;
+			} else if (now > gbc->core.cart.mbc.last_save_time) {
 				gbcc_save(gbc);
 				gbc->core.cart.mbc.sram_changed = false;
 			}

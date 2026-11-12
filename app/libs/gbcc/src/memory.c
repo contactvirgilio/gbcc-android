@@ -215,7 +215,12 @@ void gbcc_memory_write(struct gbcc_core *gbc, uint16_t addr, uint8_t val)
 {
 	if (addr < ROMX_END || (addr >= SRAM_START && addr < SRAM_END)) {
 		if (addr >= SRAM_START && addr < SRAM_END) {
-			gbc->cart.mbc.last_save_time = time(NULL);
+			/*
+			 * Mark the save RAM as freshly written. The emulation
+			 * loop timestamps this the next time it checks, which
+			 * avoids a time() call on every single write.
+			 */
+			gbc->cart.mbc.last_save_time = 0;
 			gbc->cart.mbc.sram_changed = true;
 		}
 		switch (gbc->cart.mbc.type) {

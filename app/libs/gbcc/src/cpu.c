@@ -188,8 +188,14 @@ void check_interrupts(struct gbcc_core *gbc)
 	}
 
 	struct cpu *cpu = &gbc->cpu;
-	uint8_t iereg = gbcc_memory_read(gbc, IE);
-	uint8_t ifreg = gbcc_memory_read(gbc, IF);
+	/*
+	 * This runs every cycle, so read the registers directly rather than
+	 * going through the full memory map. Only the low 5 bits are used, so
+	 * the unused-bit masking that gbcc_memory_read() applies to IF makes
+	 * no difference here.
+	 */
+	uint8_t iereg = gbc->memory.iereg;
+	uint8_t ifreg = gbc->memory.ioreg[IF - IOREG_START];
 	uint8_t interrupt = (uint8_t)(iereg & ifreg) & 0x1Fu;
 	if (interrupt) {
 		cpu->halt.set = false;

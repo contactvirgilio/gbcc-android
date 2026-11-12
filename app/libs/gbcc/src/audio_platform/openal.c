@@ -126,7 +126,7 @@ void gbcc_audio_platform_queue_buffer(struct gbcc *gbc)
 	alGetSourcei(audio->platform.source, AL_SOURCE_STATE, &state);
 	check_openal_error("Failed to get source state.\n");
 	if (state == AL_STOPPED) {
-		clock_gettime(CLOCK_REALTIME, &gbc->core.apu.start_time);
+		clock_gettime(CLOCK_MONOTONIC, &gbc->core.apu.start_time);
 		gbc->core.apu.sample = 0;
 		alSourcePlay(audio->platform.source);
 		check_openal_error("Failed to resume audio playback.\n");

@@ -48,7 +48,7 @@ void gbcc_apu_init(struct gbcc_core *gbc)
 {
 	gbc->apu = (struct apu){0};
 	gbc->apu.wave.addr = WAVE_START;
-	clock_gettime(CLOCK_REALTIME, &gbc->apu.start_time);
+	clock_gettime(CLOCK_MONOTONIC, &gbc->apu.start_time);
 }
 
 ANDROID_INLINE
@@ -230,7 +230,7 @@ void gbcc_apu_sequencer_clock(struct gbcc_core *gbc)
 
 void time_sync(struct gbcc_core *gbc)
 {
-	clock_gettime(CLOCK_REALTIME, &gbc->apu.cur_time);
+	clock_gettime(CLOCK_MONOTONIC, &gbc->apu.cur_time);
 	uint64_t diff = gbcc_time_diff(&gbc->apu.cur_time, &gbc->apu.start_time);
 	if (diff > SLEEP_DETECT + (SECOND * gbc->apu.sample) / SYNC_FREQ || gbc->keys.turbo) {
 		gbc->apu.start_time = gbc->apu.cur_time;
@@ -240,7 +240,7 @@ void time_sync(struct gbcc_core *gbc)
 	while (diff < (SECOND * gbc->apu.sample) / SYNC_FREQ) {
 		const struct timespec time = {.tv_sec = 0, .tv_nsec = SLEEP_TIME};
 		nanosleep(&time, NULL);
-		clock_gettime(CLOCK_REALTIME, &gbc->apu.cur_time);
+		clock_gettime(CLOCK_MONOTONIC, &gbc->apu.cur_time);
 		diff = gbcc_time_diff(&gbc->apu.cur_time, &gbc->apu.start_time);
 	}
 	if (gbc->apu.sample > SYNC_RESET_CLOCKS) {

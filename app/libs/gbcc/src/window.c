@@ -126,6 +126,17 @@ void gbcc_window_initialise(struct gbcc *gbc)
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 	glBindBuffer(GL_ARRAY_BUFFER, 0);
 
+	/* Uniform locations never change once a program is linked */
+	for (size_t i = 0; i < N_ELEM(win->gl.shaders); i++) {
+		win->gl.shader_tex_loc[i] = glGetUniformLocation(win->gl.shaders[i].program, "tex");
+		win->gl.shader_lut_loc[i] = glGetUniformLocation(win->gl.shaders[i].program, "lut");
+	}
+	win->gl.base_tex_loc = glGetUniformLocation(win->gl.base_shader, "tex");
+	win->gl.base_last_tex_loc = glGetUniformLocation(win->gl.base_shader, "last_tex");
+	win->gl.base_odd_frame_loc = glGetUniformLocation(win->gl.base_shader, "odd_frame");
+	win->gl.base_interlacing_loc = glGetUniformLocation(win->gl.base_shader, "interlacing");
+	win->gl.base_frameblending_loc = glGetUniformLocation(win->gl.base_shader, "frameblending");
+
 	/* Framebuffer for post-processing */
 	glGenTextures(1, &win->gl.fbo_texture);
 	glBindTexture(GL_TEXTURE_2D, win->gl.fbo_texture);
@@ -316,15 +327,22 @@ void gbcc_window_update(struct gbcc *gbc)
 	win->x = ((unsigned int)win->width - width) / 2;
 	win->y = ((unsigned int)win->height - height) / 2;
 
-	glBindTexture(GL_TEXTURE_2D, win->gl.fbo_texture);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
-	glBindTexture(GL_TEXTURE_2D, win->gl.last_frame_texture);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
-	glBindTexture(GL_TEXTURE_2D, 0);
+	/* Reallocating these every frame is expensive, so only do it on resize */
+	bool resized = (width != win->gl.fbo_width || height != win->gl.fbo_height);
+	if (resized) {
+		glBindTexture(GL_TEXTURE_2D, win->gl.fbo_texture);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+		glBindTexture(GL_TEXTURE_2D, win->gl.last_frame_texture);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, NULL);
+		glBindTexture(GL_TEXTURE_2D, 0);
 
-	glBindRenderbuffer(GL_RENDERBUFFER, win->gl.rbo);
-	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
-	glBindRenderbuffer(GL_RENDERBUFFER, 0);
+		glBindRenderbuffer(GL_RENDERBUFFER, win->gl.rbo);
+		glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, width, height);
+		glBindRenderbuffer(GL_RENDERBUFFER, 0);
+
+		win->gl.fbo_width = width;
+		win->gl.fbo_height = height;
+	}
 
 	/* First pass - render the gbc screen to the framebuffer */
 	glBindFramebuffer(GL_FRAMEBUFFER, win->gl.fbo);
@@ -335,8 +353,8 @@ void gbcc_window_update(struct gbcc *gbc)
 	glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, GBC_SCREEN_WIDTH, GBC_SCREEN_HEIGHT, GL_RGBA,
 			GL_UNSIGNED_BYTE, (GLvoid *)win->buffer);
 	glUseProgram(win->gl.shaders[win->gl.cur_shader].program);
-	glUniform1i(glGetUniformLocation(win->gl.shaders[win->gl.cur_shader].program, "tex"), 0);
-	glUniform1i(glGetUniformLocation(win->gl.shaders[win->gl.cur_shader].program, "lut"), 1);
+	glUniform1i(win->gl.shader_tex_loc[win->gl.cur_shader], 0);
+	glUniform1i(win->gl.shader_lut_loc[win->gl.cur_shader], 1);
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
 	/* Second pass - render the framebuffer to the screen */
@@ -347,18 +365,19 @@ void gbcc_window_update(struct gbcc *gbc)
 	glClear(GL_COLOR_BUFFER_BIT);
 	glBindTexture(GL_TEXTURE_2D, win->gl.fbo_texture);
 	glUseProgram(win->gl.base_shader);
-	glUniform1i(glGetUniformLocation(win->gl.base_shader, "tex"), 0);
-	glUniform1i(glGetUniformLocation(win->gl.base_shader, "last_tex"), 2);
-	glUniform1i(glGetUniformLocation(win->gl.base_shader, "odd_frame"), gbc->core.ppu.frame & 1);
-	glUniform1i(glGetUniformLocation(win->gl.base_shader, "interlacing"), gbc->interlacing);
-	glUniform1i(glGetUniformLocation(win->gl.base_shader, "frameblending"), gbc->frame_blending);
+	glUniform1i(win->gl.base_tex_loc, 0);
+	glUniform1i(win->gl.base_last_tex_loc, 2);
+	glUniform1i(win->gl.base_odd_frame_loc, gbc->core.ppu.frame & 1);
+	glUniform1i(win->gl.base_interlacing_loc, gbc->interlacing);
+	glUniform1i(win->gl.base_frameblending_loc, gbc->frame_blending);
 	glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
 	/* Copy the intermediate frame texture for frameblending next time */
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, win->gl.fbo);
 	glBindTexture(GL_TEXTURE_2D, win->gl.last_frame_texture);
 	glReadBuffer(GL_COLOR_ATTACHMENT0);
-	glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 0, 0, width, height, 0);
+	/* The texture is already allocated at this size, so copy in place */
+	glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height);
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glBindFramebuffer(GL_READ_FRAMEBUFFER, read_framebuffer);
 
