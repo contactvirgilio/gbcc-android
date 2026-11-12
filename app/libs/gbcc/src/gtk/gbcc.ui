@@ -1,0 +1,428 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+ Copyright (C) 2017-2020 Philip Jones
+
+ Licensed under the MIT License.
+ See either the LICENSE file, or:
+
+ https://opensource.org/licenses/MIT
+-->
+<interface>
+	<requires lib="gtk+" version="3.10"/>
+
+	<object class="GtkMenu" id="file_menu">
+		<property name="can_focus">True</property>
+		<signal name="show" handler="check_file_options"/>
+		<child>
+			<object class="GtkMenuItem" id="load">
+				<property name="can_focus">False</property>
+				<property name="label">L_oad ROM...</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="stop">
+				<property name="can_focus">False</property>
+				<property name="label">S_top</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="stop"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state">
+				<property name="can_focus">False</property>
+				<property name="label">_Save state</property>
+				<property name="submenu">save_menu</property>
+				<property name="use-underline">True</property>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state">
+				<property name="can_focus">False</property>
+				<property name="label">_Load state</property>
+				<property name="submenu">load_menu</property>
+				<property name="use-underline">True</property>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="quit">
+				<property name="can_focus">False</property>
+				<property name="label">_Quit</property>
+				<signal name="activate" handler="quit"/>
+				<property name="use-underline">True</property>
+			</object>
+		</child>
+	</object>
+
+	<object class="GtkMenu" id="settings_menu">
+		<property name="can_focus">True</property>
+		<signal name="show" handler="check_settings_options"/>
+		<signal name="show" handler="check_vram_display"/>
+		<signal name="show" handler="check_palette"/>
+		<child>
+			<object class="GtkMenuItem" id="shader">
+				<property name="can_focus">False</property>
+				<property name="label">_Shader</property>
+				<property name="submenu">shader_menu</property>
+				<property name="use-underline">True</property>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="palette">
+				<property name="can_focus">False</property>
+				<property name="label">_Palette</property>
+				<property name="submenu">palette_menu</property>
+				<property name="use-underline">True</property>
+			</object>
+		</child>
+		<child>
+			<object class="GtkCheckMenuItem" id="autosave">
+				<property name="can_focus">False</property>
+				<property name="label">_Autosave</property>
+				<property name="use-underline">True</property>
+				<signal name="toggled" handler="toggle_autosave"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkCheckMenuItem" id="background_playback">
+				<property name="can_focus">False</property>
+				<property name="label">_Background playback</property>
+				<property name="use-underline">True</property>
+				<signal name="toggled" handler="toggle_background_playback"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkCheckMenuItem" id="fractional_scaling">
+				<property name="can_focus">False</property>
+				<property name="label">_Fractional scaling</property>
+				<property name="use-underline">True</property>
+				<signal name="toggled" handler="toggle_fractional_scaling"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkCheckMenuItem" id="frame_blending">
+				<property name="can_focus">False</property>
+				<property name="label">Fra_me blending</property>
+				<property name="use-underline">True</property>
+				<signal name="toggled" handler="toggle_frame_blending"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkCheckMenuItem" id="vram_display">
+				<property name="can_focus">False</property>
+				<property name="label">_VRAM display</property>
+				<property name="use-underline">True</property>
+				<signal name="toggled" handler="toggle_vram_display"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="turbo_speed">
+				<property name="can_focus">False</property>
+				<property name="label">_Turbo speed</property>
+				<property name="submenu">turbo_menu</property>
+				<property name="use-underline">True</property>
+			</object>
+		</child>
+		<child>
+			<object class="GtkCheckMenuItem" id="vsync">
+				<property name="can_focus">False</property>
+				<property name="label">_Vsync</property>
+				<property name="use-underline">True</property>
+				<signal name="toggled" handler="toggle_vsync"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkCheckMenuItem" id="interlacing">
+				<property name="can_focus">False</property>
+				<property name="label">_Interlacing</property>
+				<property name="use-underline">True</property>
+				<signal name="toggled" handler="toggle_interlacing"/>
+			</object>
+		</child>
+	</object>
+
+	<object class="GtkMenu" id="shader_menu">
+		<property name="can_focus">True</property>
+		<signal name="show" handler="check_shader"/>
+	</object>
+
+	<object class="GtkMenu" id="palette_menu">
+		<property name="can_focus">True</property>
+	</object>
+
+	<object class="GtkMenu" id="turbo_menu">
+		<child>
+			<object class="GtkRadioMenuItem" id="turbo_2x">
+				<property name="label">_2x</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="turbo_speed"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkRadioMenuItem" id="turbo_3x">
+				<property name="label">_3x</property>
+				<property name="use-underline">True</property>
+				<property name="group">turbo_2x</property>
+				<signal name="activate" handler="turbo_speed"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkRadioMenuItem" id="turbo_5x">
+				<property name="label">_5x</property>
+				<property name="group">turbo_2x</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="turbo_speed"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkRadioMenuItem" id="turbo_10x">
+				<property name="label">1_0x</property>
+				<property name="group">turbo_2x</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="turbo_speed"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkRadioMenuItem" id="turbo_unlimited">
+				<property name="label">_Unlimited</property>
+				<property name="group">turbo_2x</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="turbo_speed"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkRadioMenuItem" id="turbo_custom">
+				<property name="label">_Custom...</property>
+				<property name="group">turbo_2x</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="show_turbo_dialog"/>
+			</object>
+		</child>
+	</object>
+
+	<object class="GtkMenu" id="save_menu">
+		<child>
+			<object class="GtkMenuItem" id="save_state_1">
+				<property name="label">State _1</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state_2">
+				<property name="label">State _2</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state_3">
+				<property name="label">State _3</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state_4">
+				<property name="label">State _4</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state_5">
+				<property name="label">State _5</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state_6">
+				<property name="label">State _6</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state_7">
+				<property name="label">State _7</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state_8">
+				<property name="label">State _8</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="save_state_9">
+				<property name="label">State _9</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="save_state"/>
+			</object>
+		</child>
+	</object>
+
+	<object class="GtkMenu" id="load_menu">
+		<signal name="show" handler="check_savestates"/>
+		<child>
+			<object class="GtkMenuItem" id="load_state_1">
+				<property name="label">State _1</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state_2">
+				<property name="label">State _2</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state_3">
+				<property name="label">State _3</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state_4">
+				<property name="label">State _4</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state_5">
+				<property name="label">State _5</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state_6">
+				<property name="label">State _6</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state_7">
+				<property name="label">State _7</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state_8">
+				<property name="label">State _8</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+		<child>
+			<object class="GtkMenuItem" id="load_state_9">
+				<property name="label">State _9</property>
+				<property name="use-underline">True</property>
+				<signal name="activate" handler="load_state"/>
+			</object>
+		</child>
+	</object>
+
+	<object class="GtkDialog" id="turbo_dialog">
+		<property name="title">Turbo speed</property>
+		<signal name="show" handler="select_turbo_text"/>
+		<child type="action">
+					<object class="GtkSpinButton" id="turbo_speed_val">
+						<property name="visible">True</property>
+						<property name="can_focus">True</property>
+						<property name="can_default">True</property>
+						<property name="digits">2</property>
+						<property name="numeric">True</property>
+						<signal name="value-changed" handler="custom_turbo_speed"/>
+					</object>
+		</child>
+		<action-widgets>
+			<action-widget response="accept" default="true">turbo_speed_val</action-widget>
+		</action-widgets>
+	</object>
+
+	<object class="GtkWindow" id="window">
+		<property name="visible">True</property>
+		<property name="can_focus">True</property>
+		<property name="title">GBCC</property>
+		<child>
+			<object class="GtkBox" id="main_box">
+				<property name="visible">True</property>
+				<property name="can_focus">False</property>
+				<property name="orientation">vertical</property>
+				<child>
+					<object class="GtkMenuBar" id="menu_bar">
+						<property name="can_focus">False</property>
+						<child>
+							<object class="GtkMenuItem" id="file">
+								<property name="can_focus">True</property>
+								<property name="label">_File</property>
+								<property name="submenu">file_menu</property>
+								<property name="use-underline">True</property>
+							</object>
+						</child>
+						<child>
+							<object class="GtkMenuItem" id="settings">
+								<property name="can_focus">True</property>
+								<property name="label">_Settings</property>
+								<property name="submenu">settings_menu</property>
+								<property name="use-underline">True</property>
+							</object>
+						</child>
+					</object>
+					<packing>
+						<property name="expand">False</property>
+						<property name="fill">True</property>
+						<property name="position">0</property>
+					</packing>
+				</child>
+				<child>
+					<object class="GtkGrid" id="drawing_box">
+						<property name="visible">True</property>
+						<property name="can_focus">False</property>
+						<property name="row_homogeneous">True</property>
+						<property name="column_homogeneous">True</property>
+						<child>
+							<object class="GtkGLArea" id="gl_area">
+								<property name="can_focus">True</property>
+							</object>
+							<packing>
+								<property name="width">3</property>
+							</packing>
+						</child>
+						<child>
+							<object class="GtkGLArea" id="vram_gl_area">
+								<property name="can_focus">True</property>
+							</object>
+							<packing>
+								<property name="width">2</property>
+							</packing>
+						</child>
+					</object>
+					<packing>
+						<property name="expand">True</property>
+						<property name="fill">True</property>
+						<property name="position">1</property>
+					</packing>
+				</child>
+			</object>
+		</child>
+	</object>
+
+	<object class="GtkWindow" id="mapping_window">
+		<property name="visible">False</property>
+		<property name="can_focus">True</property>
+		<property name="title">Keyboard Bindings</property>
+	</object>
+</interface>
