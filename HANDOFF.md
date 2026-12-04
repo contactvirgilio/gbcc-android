@@ -106,8 +106,9 @@ commit `99030d7` (reverted in `0b9f847`) and can be brought back.
 
 - **Predictive back:** switched off on three screens rather than supported.
   Supporting it means handling the controller Back key some other way.
-- **Release build testing:** install and play a release build; R8 removes more
-  code than debug builds, and the JNI callbacks rely on `proguard-rules.pro`.
+- **Release build testing:** install and play a release build. R8 removes and
+  renames more code than debug builds do, so check that anything the native
+  code calls back into in Kotlin still works.
 - **Profile-guided build:** the CMake file explains how to enable it. It needs
   a profile recorded by playing on a real device, and typically gives 10–20%.
 - **Faster memory access:** replace the range checks in `memory.c` with a
